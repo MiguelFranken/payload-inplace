@@ -108,19 +108,20 @@ Runtime entrypoints have different ownership: bindings are inert; server/RSC/nat
 
 | Export | Kind | Contract |
 | --- | --- | --- |
-| [`ContextualFieldKind`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L17) | type | See the linked declaration for the exact typed contract. |
-| [`ContextualFieldProps`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L41) | interface | Values and validation belong to useField; strategy components never receive a document snapshot or save callback. |
-| [`ContextualFieldValue`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L29) | type | See the linked declaration for the exact typed contract. |
+| [`ContextualFieldKind`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L18) | type | See the linked declaration for the exact typed contract. |
+| [`ContextualFieldProps`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L42) | interface | Values and validation belong to useField; strategy components never receive a document snapshot or save callback. |
+| [`ContextualFieldValue`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L30) | type | See the linked declaration for the exact typed contract. |
 | [`createPayloadMediaLibrary`](../packages/payload-inplace/src/frontend/media-library.tsx#L74) | function | Same-origin native Payload media search. Native ACLs apply to every request. Upload and shared metadata editing deliberately delegate to native controls. |
-| [`defineFieldStrategy`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L73) | function | Retain the field-kind generic when defining a consumer component. No React/editor runtime is created here. |
+| [`defineFieldStrategy`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L89) | function | Retain the field-kind generic when defining a consumer component. No React/editor runtime is created here. |
 | [`defineMediaFieldStrategy`](../packages/payload-inplace/src/frontend/media-library.tsx#L48) | function | Opt into a single-reference contextual picker. Has-many fields and native custom fields retain Payload's native editor. Shared asset metadata is never edited implicitly. |
 | [`EditorFailureCategory`](../packages/core/src/events.ts#L12) | type | See the linked declaration for the exact typed contract. |
-| [`EditorFieldStrategy`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L119) | function | Install a stable, module-level definition from a configured strategy provider. Unmounting releases it. |
+| [`EditorFieldStrategy`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L138) | function | Install a stable, module-level definition from a configured strategy provider. Unmounting releases it. |
 | [`EditorLifecycleEvent`](../packages/core/src/events.ts#L23) | type | Closed event union intentionally excludes values, error messages, raw responses, revisions and all activation/review tokens. |
 | [`EditorObserver`](../packages/core/src/events.ts#L43) | type | See the linked declaration for the exact typed contract. |
 | [`EditorOperation`](../packages/core/src/events.ts#L3) | type | See the linked declaration for the exact typed contract. |
 | [`EditorOutcome`](../packages/core/src/events.ts#L10) | type | See the linked declaration for the exact typed contract. |
-| [`FieldStrategyDefinition`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L60) | interface | Client-only registration. An explicit panel annotation, native custom Field, denied or conditioned field always retains native authority. |
+| [`FieldStrategyDefinition`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L75) | interface | Client-only registration. An explicit panel annotation, native custom Field, denied or conditioned field always retains native authority. |
+| [`InlineStringFormat`](../packages/payload-inplace/src/frontend/field-strategies.tsx#L63) | interface | Present a string field through the inline formatting toolbar while keeping its native value a string. |
 | [`MediaAsset`](../packages/payload-inplace/src/frontend/media-library.tsx#L12) | type | See the linked declaration for the exact typed contract. |
 | [`MediaLibraryAdapter`](../packages/payload-inplace/src/frontend/media-library.tsx#L23) | interface | A consumer-owned library reads/uploads assets under its own authorization. It returns references, never a replacement document or trusted external URL. |
 | [`MediaPage`](../packages/payload-inplace/src/frontend/media-library.tsx#L20) | type | See the linked declaration for the exact typed contract. |
