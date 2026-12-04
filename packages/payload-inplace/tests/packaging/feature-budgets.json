@@ -104,25 +104,25 @@
       ]
     },
     "richtext": {
-      "decoded": 27069,
-      "gzip": 8296,
-      "brotli": 7234,
-      "modules": 5,
-      "sha256": "e0d31a55338148976dfbfd8244613d5d6b5bc91da3f83bfae78b352df9cf8ba4",
+      "decoded": 33766,
+      "gzip": 10060,
+      "brotli": 8786,
+      "modules": 6,
+      "sha256": "78f9289da0d0cc5c72e5b3b14cd91f80e2a8841280ffef347a4a286ac8c098af",
       "excludedImports": [
         "@base-ui/react/button",
         "@base-ui/react/menu",
         "@base-ui/react/popover",
         "@base-ui/react/tooltip",
         "@lexical/history",
-        "@lexical/list",
-        "@lexical/rich-text",
-        "@lexical/selection",
-        "@lexical/utils",
+        "@payloadcms/richtext-lexical/lexical",
+        "@payloadcms/richtext-lexical/lexical/list",
+        "@payloadcms/richtext-lexical/lexical/rich-text",
+        "@payloadcms/richtext-lexical/lexical/selection",
+        "@payloadcms/richtext-lexical/lexical/utils",
         "@payloadcms/ui",
         "class-variance-authority",
         "clsx",
-        "lexical",
         "lucide-react",
         "react",
         "react-dom",
@@ -184,8 +184,8 @@
       "gzip": 3528
     },
     "richtext": {
-      "decoded": 33507,
-      "gzip": 10468
+      "decoded": 41544,
+      "gzip": 12584
     },
     "comparison": {
       "decoded": 28413,

@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useField, useForm } from "@payloadcms/ui";
 import type { ClientField, FieldState } from "payload";
+import type { RichDocument } from "@payload-inplace/lexical/document";
 
 export type ContextualFieldKind =
   | "text"
@@ -54,6 +55,20 @@ export interface StrategyMatch {
   path: string;
   schemaPath: string;
   blockType?: string;
+  /** Actual canvas element for a render-specific strategy. */
+  element?: HTMLElement;
+}
+
+/** Present a string field through the inline formatting toolbar while keeping its native value a string. */
+export interface InlineStringFormat {
+  features: readonly ("bold" | "italic" | "underline")[];
+  labels?: Partial<
+    Record<"bold" | "italic" | "underline", Record<string, string>>
+  >;
+  classes?: Partial<Record<"bold" | "italic" | "underline", string>>;
+  matchesProjection: (element: HTMLElement, value: string) => boolean;
+  toDocument: (value: string) => RichDocument;
+  fromDocument: (value: RichDocument) => string;
 }
 
 /** Client-only registration. An explicit panel annotation, native custom Field, denied or conditioned field always retains native authority. */
@@ -65,8 +80,9 @@ export interface FieldStrategyDefinition<
   priority?: number;
   match?: (context: StrategyMatch) => boolean;
   /** Native mode disables a contextual/inline strategy for matching fields without replacing native UI. */
-  mode?: "contextual" | "native";
+  mode?: "contextual" | "native" | "inline-string";
   Component?: ComponentType<ContextualFieldProps<K>>;
+  inlineString?: InlineStringFormat;
 }
 
 /** Retain the field-kind generic when defining a consumer component. No React/editor runtime is created here. */
@@ -90,7 +106,10 @@ export function FieldStrategiesProvider({ children }: { children: ReactNode }) {
     if (
       !/^[a-z][a-z0-9-]{0,63}$/.test(entry.id) ||
       !entry.types.length ||
-      (entry.mode !== "native" && !entry.Component)
+      (entry.mode === "inline-string"
+        ? !entry.inlineString ||
+          entry.types.some((type) => type !== "text" && type !== "textarea")
+        : entry.mode !== "native" && !entry.Component)
     )
       throw new Error(
         "A field strategy needs an ID, field types and a component or native mode",

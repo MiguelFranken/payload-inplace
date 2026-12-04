@@ -33,6 +33,14 @@ The inline adapter preserves the renderer's presentation wrapper chain, semantic
 
 Plain text and RTE alternatives are different CMS fields. Bind the field actually rendered, including a plain fallback when rich content is empty. Opening settings must not silently initialize a sibling RTE from fallback text or overwrite the stored plain answer.
 
+## Keep rendered custom blocks visible
+
+On an active native rich-text binding, add `data-ve-rich-node={node.fields.id}` to the existing outer element of a custom block. The inline surface copies that rendered element by its stable Payload ID, retaining its layout and leaving its native value intact. The copy is inert during surrounding text edits. A selection that would delete the structured block is rejected. Use the native rich-text settings to change or remove the block itself.
+
+## Format a stored string on the canvas
+
+A consumer-defined `inline-string` strategy can present a native `text` or `textarea` with the inline toolbar, for example to apply a brand accent stored as delimiters. Register it with `defineFieldStrategy` and `EditorFieldStrategy` in the active frontend provider. Limit it to the relevant rendered elements with `match`, and implement `matchesProjection` to verify that the DOM represents the stored value. The adapter converts between the string and the inline editor's temporary Lexical document. Saving still updates the same native string field. Formatting commands, accessible labels and presentation classes are supplied by the adapter.
+
 ## Verify in your renderer
 
 Compare bounds, font, line height, wrapping, paragraphs, lists, links and emphasis before/during/after editing. Type spaces and multiline text, exercise undo/composition, save during slow network, then open native settings and reload the draft. The [rich ownership ADR](../adr/0008-inline-rich-text.md) explains the native-peer loading boundary and lossless-node contract.

@@ -134,6 +134,8 @@ export function mountRichEditor({
   features,
   theme,
   unsupportedNodeLabel,
+  renderOpaque,
+  preserveOpaque,
   autofocus = true,
   disabled = false,
 }: {
@@ -150,6 +152,10 @@ export function mountRichEditor({
   theme?: EditorThemeClasses;
   /** Presentation-only label for immutable custom/upload islands; never serialized. */
   unsupportedNodeLabel?: (type: string) => string;
+  /** An optional read-only copy of an already-rendered, host-owned node. */
+  renderOpaque?: (node: RichNode) => HTMLElement | undefined;
+  /** IDs of rendered islands that must survive a text-only edit. */
+  preserveOpaque?: ReadonlySet<string>;
   /** Hosts may defer focus to their own click/caret placement; headless state tests disable DOM focus. */
   autofocus?: boolean;
 }) {
@@ -187,6 +193,7 @@ export function mountRichEditor({
         opaqueNode(
           type,
           unsupportedNodeLabel ? () => unsupportedNodeLabel(type) : undefined,
+          renderOpaque,
         ),
       ),
     ],
@@ -248,6 +255,7 @@ export function mountRichEditor({
   let previous = editor
     .getEditorState()
     .read(() => JSON.stringify(serializeLosslessly($getRoot(), metadata)));
+  let accepted = editor.getEditorState();
   const dispose = mergeRegister(
     disposePlugins,
     editor.registerUpdateListener(
@@ -271,8 +279,23 @@ export function mountRichEditor({
           () =>
             serializeLosslessly($getRoot(), metadata) as RichDocument["root"],
         );
+        if (preserveOpaque?.size) {
+          const ids = new Set<string>();
+          const collect = (node: RichNode) => {
+            const fields = node.fields as { id?: unknown } | undefined;
+            if (node.type === "block" && typeof fields?.id === "string")
+              ids.add(fields.id);
+            node.children?.forEach(collect);
+          };
+          collect(root);
+          if ([...preserveOpaque].some((id) => !ids.has(id))) {
+            editor.setEditorState(accepted, { tag: "initialize" });
+            return;
+          }
+        }
         const serialized = JSON.stringify(root);
         if (serialized === previous) return;
+        accepted = editorState;
         previous = serialized;
         onChange({ root });
       },
