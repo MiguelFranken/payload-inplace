@@ -131,6 +131,7 @@ export class PayloadLinkNode extends ElementNode {
 export function opaqueNode(
   type: string,
   label?: () => string,
+  render?: (node: RichNode) => HTMLElement | undefined,
 ): Klass<LexicalNode> {
   return class OpaqueNode extends DecoratorNode<null> {
     __raw: RichNode;
@@ -157,10 +158,16 @@ export function opaqueNode(
     }
 
     createDOM() {
-      const dom = document.createElement("span");
+      const projection = render?.(this.__raw);
+      const dom =
+        projection ?? document.createElement(this.isInline() ? "span" : "div");
       dom.setAttribute("contenteditable", "false");
-      dom.dataset.pveOpaque = type;
-      dom.textContent = label?.() ?? `[${type} · edit in settings]`;
+      if (projection) {
+        dom.setAttribute("inert", "");
+      } else {
+        dom.dataset.pveOpaque = type;
+        dom.textContent = label?.() ?? `[${type} · edit in settings]`;
+      }
       return dom;
     }
 
@@ -173,7 +180,7 @@ export function opaqueNode(
     }
 
     isInline() {
-      return true;
+      return type !== "block";
     }
 
     isKeyboardSelectable() {

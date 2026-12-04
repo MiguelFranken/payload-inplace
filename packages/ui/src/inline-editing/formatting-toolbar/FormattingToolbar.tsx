@@ -41,6 +41,7 @@ export type FormattingCommand =
 export function FormattingToolbar({
   toolbarRef,
   formats,
+  formatLabels,
   features,
   disabled,
   error,
@@ -50,6 +51,9 @@ export function FormattingToolbar({
 }: {
   toolbarRef?: Ref<HTMLDivElement>;
   formats: readonly string[];
+  formatLabels?: Partial<
+    Record<"bold" | "italic" | "underline", Record<string, string>>
+  >;
   features: readonly string[];
   disabled: boolean;
   error?: boolean;
@@ -67,12 +71,22 @@ export function FormattingToolbar({
     label: string;
     Icon: typeof Bold;
   }[] = [
-    { format: "bold", feature: "bold", label: t("bold"), Icon: Bold },
-    { format: "italic", feature: "italic", label: t("italic"), Icon: Italic },
+    {
+      format: "bold",
+      feature: "bold",
+      label: formatLabels?.bold?.[uiLocale] ?? t("bold"),
+      Icon: Bold,
+    },
+    {
+      format: "italic",
+      feature: "italic",
+      label: formatLabels?.italic?.[uiLocale] ?? t("italic"),
+      Icon: Italic,
+    },
     {
       format: "underline",
       feature: "underline",
-      label: t("underline"),
+      label: formatLabels?.underline?.[uiLocale] ?? t("underline"),
       Icon: Underline,
     },
     {
@@ -138,33 +152,41 @@ export function FormattingToolbar({
               <Icon size={15} />
             </Button>
           ))}
-      {!error && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            size="compact-icon"
-            aria-label={t("textStyle")}
-            disabled={disabled}
-          >
-            <Pilcrow size={15} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {commands
-              .filter(
-                (command) =>
-                  !["bold", "italic", "underline"].includes(command.format) &&
-                  features.includes(command.feature) &&
-                  (!command.format.startsWith("h") ||
-                    features.includes(`heading:${command.format}`)),
-              )
-              .map(({ format, label, Icon }) => (
-                <DropdownMenuItem key={format} onClick={() => onFormat(format)}>
-                  <Icon size={16} />
-                  {label}
-                </DropdownMenuItem>
-              ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      {!error &&
+        commands.some(
+          (command) =>
+            !["bold", "italic", "underline"].includes(command.format) &&
+            features.includes(command.feature),
+        ) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              size="compact-icon"
+              aria-label={t("textStyle")}
+              disabled={disabled}
+            >
+              <Pilcrow size={15} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {commands
+                .filter(
+                  (command) =>
+                    !["bold", "italic", "underline"].includes(command.format) &&
+                    features.includes(command.feature) &&
+                    (!command.format.startsWith("h") ||
+                      features.includes(`heading:${command.format}`)),
+                )
+                .map(({ format, label, Icon }) => (
+                  <DropdownMenuItem
+                    key={format}
+                    onClick={() => onFormat(format)}
+                  >
+                    <Icon size={16} />
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       {!error && features.includes("link") && (
         <Popover.Root open={linkOpen} onOpenChange={setLinkOpen}>
           <Popover.Trigger

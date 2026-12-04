@@ -12,6 +12,7 @@ export type {
   ContextualFieldProps,
   ContextualFieldKind,
   ContextualFieldValue,
+  InlineStringFormat,
 } from "../frontend/field-strategies";
 export {
   defineMediaFieldStrategy,

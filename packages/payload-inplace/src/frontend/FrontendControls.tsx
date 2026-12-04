@@ -805,16 +805,22 @@ export function FrontendControls({
     setSettingsOpen(true);
   }
 
-  const { strategy, contextual, contextualMatch, canInline, lexicalFeatures } =
-    useInlineSelection({
-      selection,
-      selected,
-      binding,
-      inlinePath,
-      profile,
-      richTextCapabilities,
-      disabled,
-    });
+  const {
+    strategy,
+    contextual,
+    contextualMatch,
+    canInline,
+    lexicalFeatures,
+    inlineString,
+  } = useInlineSelection({
+    selection,
+    selected,
+    binding,
+    inlinePath,
+    profile,
+    richTextCapabilities,
+    disabled,
+  });
   const inlinePending = strategy.kind === "pending";
   useEffect(() => {
     if (
@@ -1062,14 +1068,16 @@ export function FrontendControls({
               path={inlinePath!}
               activate={() => (selection.element as HTMLElement).focus()}
             >
-              {strategy.kind === "richText" ? (
+              {strategy.kind === "richText" || inlineString ? (
                 <Suspense fallback={null}>
                   <InlineRichText
                     element={selection.element as HTMLElement}
                     path={inlinePath!}
                     label={describe(selection)}
                     point={selection.point}
-                    features={lexicalFeatures || []}
+                    features={inlineString?.features ?? lexicalFeatures ?? []}
+                    stringFormat={inlineString}
+                    multiline={!inlineString || candidate?.type === "textarea"}
                     disabled={disabled}
                     onSettings={() => setSettingsOpen(true)}
                   />

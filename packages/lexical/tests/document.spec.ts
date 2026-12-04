@@ -99,6 +99,44 @@ it("retains custom/upload islands and Payload internal link fields through unrel
   expect(result?.root.children[0].children?.[2]).toEqual(expected[2]);
   expect(result?.root.children[0].children?.[3]).toEqual(expected[3]);
 });
+
+it("keeps a rendered structured block through text edits and rejects its accidental removal", async () => {
+  const value = documentValue();
+  const block = {
+    type: "block",
+    version: 2,
+    fields: { id: "detail-rows", rows: ["keep"] },
+  };
+  value.root.children.push(block);
+  const changes: RichDocument[] = [];
+  const runtime = mountRichEditor({
+    autofocus: false,
+    value,
+    preserveOpaque: new Set(["detail-rows"]),
+    onChange: (next) => changes.push(next),
+    onError: (error) => {
+      throw error;
+    },
+  });
+  dispose = runtime.dispose;
+  runtime.editor.update(
+    () => {
+      const first = $getRoot().getFirstDescendant();
+      if ($isTextNode(first)) first.setTextContent("Changed");
+    },
+    { discrete: true, tag: SKIP_DOM_SELECTION_TAG },
+  );
+  expect(changes[0]?.root.children.at(-1)).toEqual(block);
+  runtime.editor.update(() => $getRoot().getLastChild()?.remove(), {
+    discrete: true,
+    tag: SKIP_DOM_SELECTION_TAG,
+  });
+  await Promise.resolve();
+  expect(changes).toHaveLength(1);
+  expect(runtime.editor.getEditorState().toJSON().root.children.at(-1)).toEqual(
+    block,
+  );
+});
 it("has local text undo and avoids emitting a write merely from initialization or selection", async () => {
   const changes: RichDocument[] = [];
   const runtime = mountRichEditor({

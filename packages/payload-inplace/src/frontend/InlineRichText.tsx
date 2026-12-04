@@ -18,11 +18,16 @@ import {
   type RichFormat,
 } from "@payload-inplace/lexical/editor";
 import type { RichDocument } from "@payload-inplace/lexical/document";
+import type { InlineStringFormat } from "./field-strategies";
 import { registerInlineSurface, elementRect } from "../preview/geometry";
 import { useInlinePreviewGuard } from "./inline-preview";
 import { inlineStyles } from "./inline-styles.generated";
 import { FormattingToolbar } from "@payload-inplace/ui/inline-editing/formatting-toolbar";
-import { createRichSurface, preserveRichClasses } from "./rich-presentation";
+import {
+  createRichSurface,
+  preserveRichClasses,
+  richNodeProjections,
+} from "./rich-presentation";
 import { richToolbarPosition } from "./rich-toolbar";
 
 /** A normal-flow twin owns Lexical DOM while the untouched React subtree waits for native acknowledgement.
@@ -36,6 +41,8 @@ export function InlineRichText({
   features,
   disabled,
   onSettings,
+  stringFormat,
+  multiline = true,
 }: {
   element: HTMLElement;
   path: string;
@@ -44,10 +51,12 @@ export function InlineRichText({
   features: readonly string[];
   disabled: boolean;
   onSettings: () => void;
+  stringFormat?: InlineStringFormat;
+  multiline?: boolean;
 }) {
   const { t } = useEditorMessages();
 
-  const field = useField<RichDocument>({ path }),
+  const field = useField<RichDocument | string>({ path }),
     guard = useInlinePreviewGuard();
   const runtime = useRef<ReturnType<typeof mountRichEditor> | null>(null),
     toolbar = useRef<HTMLDivElement>(null);
@@ -63,7 +72,10 @@ export function InlineRichText({
     t,
   }));
   const change = useEffectEvent((value: RichDocument) => {
-    if (!disabled && !field.disabled) field.setValue(value);
+    if (!disabled && !field.disabled) {
+      const next = stringFormat ? stringFormat.fromDocument(value) : value;
+      if (next !== field.value) field.setValue(next);
+    }
     element.dispatchEvent(
       new CustomEvent("pve:inline-geometry", { bubbles: true }),
     );
@@ -79,7 +91,7 @@ export function InlineRichText({
     surface.setAttribute("data-ve-inline-surface", "");
     editable.setAttribute("data-ve-inline-active", "");
     editable.setAttribute("role", "textbox");
-    editable.setAttribute("aria-multiline", "true");
+    editable.setAttribute("aria-multiline", String(multiline));
     editable.setAttribute("aria-label", label);
     editable.classList.add(
       "pvi:focus:outline-none!",
@@ -92,6 +104,8 @@ export function InlineRichText({
     else element.after(surface);
     let release: (() => void) | undefined;
     const key = (event: KeyboardEvent) => {
+      if (!multiline && event.key === "Enter" && !event.isComposing)
+        event.preventDefault();
       if (
         !(
           (event.ctrlKey || event.metaKey) &&
@@ -122,10 +136,21 @@ export function InlineRichText({
       }
     }
     try {
+      const islands = richNodeProjections(source);
       runtime.current = mountRichEditor({
         element: editable,
-        theme,
-        value: field.value,
+        theme: stringFormat
+          ? {
+              ...theme,
+              paragraph: multiline ? "pvi:m-0" : "pvi:contents",
+              text: { ...theme.text, ...stringFormat.classes },
+            }
+          : theme,
+        value: stringFormat
+          ? stringFormat.toDocument(
+              typeof field.value === "string" ? field.value : "",
+            )
+          : field.value,
         onChange: change,
         onSelectionChange: (next) =>
           setFormats((previous) =>
@@ -140,6 +165,8 @@ export function InlineRichText({
         features,
         unsupportedNodeLabel: (type) =>
           current().t("unsupportedRichNode", { type }),
+        renderOpaque: islands.render,
+        preserveOpaque: islands.ids,
       });
       releasePresentation = preserveRichClasses(runtime.current.editor, source);
       element.classList.add("pvi:hidden!");
@@ -216,7 +243,7 @@ export function InlineRichText({
         new CustomEvent("pve:inline-geometry", { bubbles: true }),
       );
     };
-  }, [element, path]);
+  }, [element, path, stringFormat, multiline]);
   useEffect(() => {
     // Only immutable presentation islands are relabelled; the editor value,
     // selection and native field owner stay unchanged when UI language changes.
@@ -244,6 +271,7 @@ export function InlineRichText({
       <FormattingToolbar
         toolbarRef={toolbar}
         formats={formats}
+        formatLabels={stringFormat?.labels}
         features={features}
         disabled={disabled || field.disabled}
         error={Boolean(error)}

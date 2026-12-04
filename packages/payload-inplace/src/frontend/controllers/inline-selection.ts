@@ -60,6 +60,32 @@ export function useInlineSelection({
     binding && selected
       ? richTextCapabilities?.[`${selected.schemaPath}.${binding.schemaPath}`]
       : undefined;
+  const contextualMatch =
+    candidate && binding && selected && inlinePath
+      ? {
+          field: candidate,
+          path: inlinePath,
+          schemaPath: `${selected.schemaPath}.${binding.schemaPath}`,
+          blockType: selected.block?.slug,
+          element:
+            selection?.element instanceof HTMLElement
+              ? selection.element
+              : undefined,
+        }
+      : undefined;
+  const fieldStrategy = useFieldStrategy(
+    selection?.edit !== "panel" && !binding?.row ? contextualMatch : undefined,
+    inlineState,
+    !disabled &&
+      canUpdateInlineField(
+        selected?.permissions,
+        binding?.permissionPath ?? "",
+      ),
+  );
+  const inlineString =
+    fieldStrategy?.mode === "inline-string"
+      ? fieldStrategy.inlineString
+      : undefined;
   // Assess opaque renderer projections once per explicit pick, after native
   // field initialization. Later structural reindexing/server projection can
   // temporarily show older DOM; that must not reclassify a retained selection
@@ -67,6 +93,7 @@ export function useInlineSelection({
   // checks below remain live and authoritative on every native state change.
   const markupAssessment = useRef<{
     selection: InspectionTarget;
+    adapter: typeof inlineString;
     safe: boolean;
   } | null>(null);
   if (!selection) markupAssessment.current = null;
@@ -74,15 +101,24 @@ export function useInlineSelection({
     selection &&
     candidate &&
     inlineState &&
-    markupAssessment.current?.selection !== selection
+    (markupAssessment.current?.selection !== selection ||
+      markupAssessment.current.adapter !== inlineString)
   )
     markupAssessment.current = {
       selection,
-      safe: canEditRenderedField(
-        selection.element,
-        candidate.type,
-        inlineState.value,
-      ),
+      adapter: inlineString,
+      safe:
+        inlineString &&
+        typeof inlineState.value === "string" &&
+        selection.element instanceof HTMLElement &&
+        !selection.element.closest("a,button,input,textarea,select") &&
+        !selection.element.querySelector("a,button,input,textarea,select")
+          ? inlineString.matchesProjection(selection.element, inlineState.value)
+          : canEditRenderedField(
+              selection.element,
+              candidate.type,
+              inlineState.value,
+            ),
     };
   const strategy =
     candidate && binding && selection
@@ -104,21 +140,18 @@ export function useInlineSelection({
               : true,
         })
       : { kind: "native" as const };
-  const contextualMatch =
-    candidate && binding && selected && inlinePath
-      ? {
-          field: candidate,
-          path: inlinePath,
-          schemaPath: `${selected.schemaPath}.${binding.schemaPath}`,
-          blockType: selected.block?.slug,
-        }
+  const contextual =
+    strategy.kind !== "unavailable" && fieldStrategy?.mode !== "inline-string"
+      ? fieldStrategy
       : undefined;
-  const contextual = useFieldStrategy(
-    selection?.edit !== "panel" && !binding?.row ? contextualMatch : undefined,
-    inlineState,
-    !disabled && strategy.kind !== "unavailable",
-  );
   const canInline =
     !contextual && (strategy.kind === "text" || strategy.kind === "richText");
-  return { strategy, contextual, contextualMatch, canInline, lexicalFeatures };
+  return {
+    strategy,
+    contextual,
+    contextualMatch,
+    canInline,
+    lexicalFeatures,
+    inlineString,
+  };
 }
