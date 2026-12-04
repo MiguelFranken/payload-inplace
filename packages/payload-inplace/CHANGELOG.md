@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6
+
+### Patch Changes
+
+- 706ab10: Support inline formatting adapters for native text fields. Preserve an existing rendered rich-text block in place while editing the surrounding text.
+
 ## 0.2.5
 
 ### Patch Changes
