@@ -6,7 +6,7 @@ import { EditorMessageError, editorErrorKey } from "../i18n/failure";
 import { useEditorMessages } from "@payload-inplace/ui/localization/EditorMessages";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { EditorUIOptions } from "@payload-inplace/ui/localization/messages";
 import type { EditorTarget } from "../types";
 import "../admin/styles.css";
@@ -35,12 +35,16 @@ export function FrontendEntry({
   const { t, locale, direction } = useEditorMessages(ui);
 
   const router = useRouter();
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<EditorStaticMessageKey | null>(null);
+  const pending = !hydrated || busy;
   async function activate(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setBusy(true);
     setError(null);
     try {
@@ -89,6 +93,8 @@ export function FrontendEntry({
           </p>
         </div>
         <form
+          method="post"
+          aria-busy={pending}
           onSubmit={(event) => void activate(event)}
           className="pve:grid pve:gap-4"
         >
@@ -101,6 +107,7 @@ export function FrontendEntry({
                   type="email"
                   autoComplete="username"
                   required
+                  disabled={pending}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -112,6 +119,7 @@ export function FrontendEntry({
                   type="password"
                   autoComplete="current-password"
                   required
+                  disabled={pending}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -125,7 +133,7 @@ export function FrontendEntry({
           )}
           <button
             type="submit"
-            disabled={busy}
+            disabled={pending}
             className="pve:min-h-11 pve:cursor-pointer pve:rounded-lg pve:border-0 pve:bg-neutral-950 pve:px-5 pve:py-3 pve:text-sm pve:font-semibold pve:text-white pve:disabled:opacity-60"
           >
             {busy
