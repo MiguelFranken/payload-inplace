@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { createRichSurface } from "../../src/frontend/rich-presentation";
+import {
+  createRichSurface,
+  richNodeProjections,
+} from "../../src/frontend/rich-presentation";
 it("preserves nested renderer typography and grid placement without freezing computed sizes", () => {
   const original = document.createElement("div");
   original.className = "grid grid-cols-3";
@@ -32,6 +35,20 @@ it("keeps a direct rich root as-is instead of treating a paragraph or heading as
     const result = createRichSurface(original);
     expect(result.editor).toBe(result.surface);
   }
+});
+
+it("keeps a sole structured block as a projection instead of entering it as an editor wrapper", () => {
+  const original = document.createElement("div");
+  original.innerHTML =
+    '<div class="prose"><section data-ve-rich-node="rows" id="rows"><p data-ve-field="label">Existing row</p></section></div>';
+  const { editor, source } = createRichSurface(original);
+  const { ids, render } = richNodeProjections(source);
+  const clone = render({ type: "block", version: 2, fields: { id: "rows" } });
+  expect(editor.className).toBe("prose");
+  expect(ids).toEqual(new Set(["rows"]));
+  expect(clone?.textContent).toBe("Existing row");
+  expect(clone?.getAttribute("id")).toBeNull();
+  expect(clone?.querySelector("[data-ve-field]")).toBeNull();
 });
 
 it("decorates supported nodes without disrupting a rich document containing opaque nodes", async () => {

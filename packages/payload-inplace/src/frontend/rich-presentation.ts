@@ -60,6 +60,7 @@ export function createRichSurface(original: HTMLElement): {
     const child = source.firstElementChild;
     if (
       !(child instanceof HTMLElement) ||
+      child.hasAttribute("data-ve-rich-node") ||
       !["DIV", "SECTION", "ARTICLE"].includes(child.tagName)
     )
       break;
