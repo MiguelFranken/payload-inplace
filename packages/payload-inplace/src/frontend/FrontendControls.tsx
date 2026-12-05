@@ -69,6 +69,8 @@ import { ownsTypingOrModal } from "../adapters/payload-form";
 
 import type { StructuralPolicy } from "../state/policy";
 import { EditorToolbar } from "@payload-inplace/ui/chrome/editor-toolbar";
+import { EditorPositionHandle } from "./EditorPositionHandle";
+import { useEditorPosition } from "./controllers/use-editor-position";
 import { SaveFeedback } from "@payload-inplace/ui/chrome/save-feedback/SaveFeedback";
 import { ReviewPublishButton } from "../admin/ReviewPublishButton";
 import { installNativeUploadLabels } from "../admin/native-accessibility";
@@ -211,9 +213,8 @@ export function FrontendControls({
     }
   }, [recovery.failure, validationPath]);
 
-  const feedbackStack = useRef<HTMLDivElement>(null);
-  const dock = useRef<HTMLElement>(null),
-    rootElement = useRef<HTMLDivElement>(null);
+  const chromePosition = useEditorPosition();
+  const rootElement = useRef<HTMLDivElement>(null);
   const [actionResult, setActionResult] = useState("");
   const [moveAnnouncement, setMoveAnnouncement] = useState("");
   const pendingReveal = useRef<{
@@ -558,17 +559,6 @@ export function FrontendControls({
   useEffect(() => {
     editorTools.setSelection(selection?.identity);
   }, [selection]);
-  useEffect(() => {
-    if (!feedbackStack.current || !rootElement.current) return;
-    const observer = new ResizeObserver(() =>
-      rootElement.current?.style.setProperty(
-        "--pve-dock-height",
-        `${feedbackStack.current?.offsetHeight || 56}px`,
-      ),
-    );
-    observer.observe(feedbackStack.current);
-    return () => observer.disconnect();
-  }, []);
   const describe = useCallback(
     (target: InspectionTarget) => {
       if (
@@ -968,6 +958,7 @@ export function FrontendControls({
         />
         {expanded && !comparing && (
           <InspectionLayer
+            dockBounds={chromePosition.dockBounds}
             inspecting={inspecting && !recovery.failure && !form.disabled}
             highlighting={highlighting && !hasPanel}
             selected={
@@ -1122,8 +1113,9 @@ export function FrontendControls({
           />
         )}
         <div
+          ref={chromePosition.panel}
           data-ve-panel-stack=""
-          className="pve:fixed pve:right-3 pve:bottom-[calc(var(--pve-dock-height,56px)+24px)] pve:z-60 pve:sm:right-5"
+          className="pve:group/placement pve:fixed pve:left-[var(--pve-panel-x,12px)] pve:top-[var(--pve-panel-y,12px)] pve:z-60"
         >
           {expanded && panel.kind === "conflict" && (
             <Floatable
@@ -1506,8 +1498,8 @@ export function FrontendControls({
           {moveAnnouncement}
         </p>
         <div
-          ref={feedbackStack}
-          className="pve:fixed pve:right-3 pve:bottom-3 pve:z-80 pve:max-w-[calc(100vw-24px)] pve:sm:right-5 pve:sm:bottom-4"
+          ref={chromePosition.dock}
+          className="pve:group/dock pve:fixed pve:left-[var(--pve-dock-x)] pve:top-[var(--pve-dock-y)] pve:z-80 pve:w-max pve:max-w-[var(--pve-dock-max-width,calc(100vw-24px))]"
         >
           {(advisory.status === "other" ||
             documentScopes.error ||
@@ -1708,7 +1700,6 @@ export function FrontendControls({
               label={statusText}
             />
             <EditorToolbar
-              dockRef={dock}
               label={t("editingToolbar")}
               editLabel={t("editPage")}
               expanded={expanded}
@@ -1726,6 +1717,7 @@ export function FrontendControls({
               }}
             >
               <>
+                <EditorPositionHandle position={chromePosition} />
                 {editorTools.tools.includes("content") && (
                   <ChromeButton
                     ref={inspectButton}

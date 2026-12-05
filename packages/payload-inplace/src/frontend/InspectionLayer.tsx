@@ -2,7 +2,13 @@
 
 import { SelectionOutline } from "@payload-inplace/ui/canvas/selection-outline";
 import { useEditorMessages } from "@payload-inplace/ui/localization/EditorMessages";
-import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   parseDocumentKey,
   type DocumentReference,
@@ -79,6 +85,7 @@ export function InspectionLayer({
   selected,
   resolveSelectedElement,
   onSelectedRect,
+  dockBounds,
   onPick,
   describe,
   hint,
@@ -93,12 +100,17 @@ export function InspectionLayer({
   selected?: InspectionTarget;
   resolveSelectedElement?: () => Element | undefined;
   onSelectedRect?: (element: Element, rect: DOMRect) => void;
+  /** Keep selection actions reachable when the toolbar is moved across the canvas. */
+  dockBounds?: RefObject<Pick<
+    DOMRect,
+    "left" | "right" | "top" | "bottom"
+  > | null>;
   onPick: (target: InspectionTarget) => void;
   describe: (target: InspectionTarget) => string;
   hint?: (target: InspectionTarget) => string;
   accept?: (target: InspectionTarget) => boolean;
 }) {
-  const { t } = useEditorMessages();
+  const { t, direction } = useEditorMessages();
   const hover = useRef<HTMLDivElement>(null),
     caption = useRef<HTMLSpanElement>(null),
     hoverTarget = useRef<InspectionTarget | undefined>(undefined);
@@ -122,7 +134,20 @@ export function InspectionLayer({
   useEffect(() => {
     let frame = 0,
       disposed = false;
-    const observer = new ResizeObserver(() => schedule(false));
+    const labelElement = caption.current?.parentElement;
+    let labelWidth = 0,
+      labelHeight = 0;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target !== labelElement) continue;
+        labelWidth =
+          entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+        labelHeight =
+          entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+      }
+      schedule(false);
+    });
+    if (labelElement) observer.observe(labelElement);
     const observed = new Set<Element>([document.body]);
     observer.observe(document.body);
     function place(
@@ -153,28 +178,53 @@ export function InspectionLayer({
       if (box.hasAttribute("data-ve-selection-outline"))
         measureSelection(element, rect);
       if (box === hover.current) {
-        const pinned =
+        const start = direction === "rtl" ? innerWidth - rect.right : rect.left;
+        const captionStart = Math.max(0, Math.min(start - 2, innerWidth - 168));
+        const width = labelWidth || 168;
+        const captionLeft =
+          direction === "rtl"
+            ? innerWidth - captionStart - width
+            : captionStart;
+        const selected = box.hasAttribute("data-ve-selection-outline");
+        let pinnedTop =
           Boolean(resolveSelectedElement) &&
-          box.hasAttribute("data-ve-selection-outline") &&
+          selected &&
           rect.top < 40 &&
-          rect.bottom >= 112;
-        const below = String(rect.top < 40 && !pinned);
-        if (box.dataset.labelPinned !== String(pinned))
-          box.dataset.labelPinned = String(pinned);
-        if (pinned) {
-          const top = `${56 - rect.top}px`;
+          rect.bottom >= 112
+            ? 56
+            : undefined;
+        let below = rect.top < 40 && pinnedTop === undefined;
+        const dock = selected ? dockBounds?.current : undefined;
+        const height = labelHeight || 28;
+        const desiredTop =
+          pinnedTop ?? (below ? rect.bottom : rect.top - height);
+        if (
+          dock &&
+          captionLeft < dock.right &&
+          captionLeft + width > dock.left &&
+          desiredTop < dock.bottom &&
+          desiredTop + height > dock.top
+        ) {
+          const after = Math.max(rect.bottom, dock.bottom + 4);
+          const before = Math.min(rect.top, dock.top - 4) - height;
+          pinnedTop =
+            after + height <= innerHeight ? after : Math.max(0, before);
+          below = false;
+        }
+        const pinned = String(pinnedTop !== undefined);
+        if (box.dataset.labelPinned !== pinned)
+          box.dataset.labelPinned = pinned;
+        if (pinnedTop !== undefined) {
+          const top = `${pinnedTop - rect.top}px`;
           if (box.style.getPropertyValue("--pve-caption-top") !== top)
             box.style.setProperty("--pve-caption-top", top);
         }
-        if (box.dataset.labelBelow !== below) box.dataset.labelBelow = below;
-        const captionLeft = Math.max(
-          0,
-          Math.min(rect.left - 2, innerWidth - 168),
-        );
-        const available = `${innerWidth - captionLeft - 4}px`;
+        if (box.dataset.labelBelow !== String(below))
+          box.dataset.labelBelow = String(below);
+        const available = `${innerWidth - captionStart - 4}px`;
         if (box.style.getPropertyValue("--pve-caption-width") !== available)
           box.style.setProperty("--pve-caption-width", available);
-        const offset = `${captionLeft - rect.left}px`;
+        const offset = `${captionStart - start}px`;
         if (box.style.getPropertyValue("--pve-label-offset") !== offset)
           box.style.setProperty("--pve-label-offset", offset);
       }
@@ -323,7 +373,7 @@ export function InspectionLayer({
       window.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", scroll);
     };
-  }, [inspecting, highlighting, selectedElement]);
+  }, [direction, dockBounds, inspecting, highlighting, selectedElement]);
   return (
     <SelectionOutline
       hover={hover}

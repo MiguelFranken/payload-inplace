@@ -16,7 +16,7 @@ type Handle = Axis | "both";
 
 type Size = { width: number; height?: number };
 
-/** Resize only editor geometry. Native fields stay mounted and the right/bottom dock anchors never move. */
+/** Resize only editor geometry. Native fields stay mounted and the edge facing the dock stays anchored. */
 export function usePanelResize(
   panel: RefObject<HTMLElement | null>,
   initialWidth: number,
@@ -32,16 +32,38 @@ export function usePanelResize(
     width: number;
     height: number;
     before: Size;
+    xDirection: number;
+    yDirection: number;
     value: Size;
   } | null>(null);
+  function direction(axis: Axis) {
+    const placement = panel.current?.closest<HTMLElement>(
+      "[data-ve-panel-stack]",
+    );
+    return axis === "width"
+      ? placement?.dataset.resizeX === "right"
+        ? 1
+        : -1
+      : placement?.dataset.resizeY === "bottom"
+        ? 1
+        : -1;
+  }
   function limits(axis: Axis) {
     const element = panel.current;
     const rect = element?.getBoundingClientRect();
+    const layoutLimit =
+      element &&
+      Number.parseFloat(
+        getComputedStyle(element).getPropertyValue(
+          axis === "width" ? "--pve-panel-max-width" : "--pve-panel-max-height",
+        ),
+      );
     const max = Math.max(
       1,
-      axis === "width"
-        ? (rect?.right || innerWidth - 12) - 12
-        : (rect?.bottom || innerHeight - 80) - 12,
+      layoutLimit ||
+        (axis === "width"
+          ? (rect?.right || innerWidth - 12) - 12
+          : (rect?.bottom || innerHeight - 80) - 12),
     );
     return { min: Math.min(axis === "width" ? 280 : 200, max), max };
   }
@@ -107,6 +129,8 @@ export function usePanelResize(
           width: rect.width,
           height: rect.height,
           before: size,
+          xDirection: direction("width"),
+          yDirection: direction("height"),
           value: { width: rect.width, height: rect.height },
         };
       },
@@ -119,7 +143,8 @@ export function usePanelResize(
             ? {
                 width: clamp(
                   "width",
-                  current.width + current.x - event.clientX,
+                  current.width +
+                    (event.clientX - current.x) * current.xDirection,
                 ),
               }
             : {}),
@@ -127,7 +152,8 @@ export function usePanelResize(
             ? {
                 height: clamp(
                   "height",
-                  current.height + current.y - event.clientY,
+                  current.height +
+                    (event.clientY - current.y) * current.yDirection,
                 ),
               }
             : {}),
@@ -158,8 +184,23 @@ export function usePanelResize(
               ? "width"
               : "height"
             : axis;
-        const increasing = dimension === "width" ? "ArrowLeft" : "ArrowUp";
-        const decreasing = dimension === "width" ? "ArrowRight" : "ArrowDown";
+        const forward = direction(dimension) > 0;
+        const increasing =
+          dimension === "width"
+            ? forward
+              ? "ArrowRight"
+              : "ArrowLeft"
+            : forward
+              ? "ArrowDown"
+              : "ArrowUp";
+        const decreasing =
+          dimension === "width"
+            ? forward
+              ? "ArrowLeft"
+              : "ArrowRight"
+            : forward
+              ? "ArrowUp"
+              : "ArrowDown";
         if (![increasing, decreasing, "Home", "End"].includes(event.key))
           return;
         event.preventDefault();

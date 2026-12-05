@@ -1576,6 +1576,180 @@ test("the selected field retains its label and tint through a delayed save witho
   }
 });
 
+test("the editor dock moves with its open native fields on desktop and phone", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await createEditor(page);
+  await selectHeading(page);
+  await page
+    .getByRole("button", { name: "Options for Heading", exact: true })
+    .click();
+  const panel = page.getByRole("complementary", {
+    name: "Edit content",
+    exact: true,
+  });
+  await panel
+    .getByRole("button", { name: "Edit all section fields", exact: true })
+    .click();
+  const field = panel
+    .getByRole("textbox", { name: "Heading", exact: false })
+    .first();
+  await expect(field).toHaveValue("Immediate heading");
+  const fieldNode = await field.elementHandle();
+  await field.fill("Editing while moving the editor");
+  const dock = page.getByRole("navigation", { name: "Editing toolbar" });
+  const grip = dock.getByRole("button", { name: "Move editor", exact: true });
+  const wrapper = page.locator("[data-ve-dock]");
+  const stack = page.locator("[data-ve-panel-stack]");
+
+  async function dragTo(x: number, y: number) {
+    const box = (await grip.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  }
+  async function expectBeside(side: "left" | "right" | "top" | "bottom") {
+    await expect(stack).toHaveAttribute("data-ve-panel-side", side);
+    await expect
+      .poll(async () => {
+        const bar = (await dock.boundingBox())!;
+        const box = (await panel.boundingBox())!;
+        return {
+          left: bar.x - box.x - box.width,
+          right: box.x - bar.x - bar.width,
+          top: bar.y - box.y - box.height,
+          bottom: box.y - bar.y - bar.height,
+        }[side];
+      })
+      .toBeGreaterThanOrEqual(7);
+    await expect(panel).toBeInViewport({ ratio: 0.99 });
+  }
+
+  await expectBeside("top");
+  await dragTo(1438, 320);
+  await expect(wrapper).toHaveAttribute("data-ve-dock", "right");
+  await expectBeside("left");
+  await page.screenshot({ path: "test-results/editor-dock-right.png" });
+  await dragTo(2, 330);
+  await expect(wrapper).toHaveAttribute("data-ve-dock", "left");
+  await expectBeside("right");
+  const widthHandle = panel.getByRole("separator", {
+    name: "Resize panel width",
+  });
+  const before = (await panel.boundingBox())!;
+  await widthHandle.press("ArrowRight");
+  await expect
+    .poll(async () => (await panel.boundingBox())!.width)
+    .toBeGreaterThan(before.width + 12);
+  expect((await panel.boundingBox())!.x).toBeCloseTo(before.x, 0);
+
+  await dragTo(680, 370);
+  await expect(wrapper).toHaveAttribute("data-ve-dock", "floating");
+  await expect(dock).toBeInViewport({ ratio: 0.99 });
+  await expect(panel).toBeInViewport({ ratio: 0.99 });
+  await expect(field).toHaveValue("Editing while moving the editor");
+  expect(
+    await field.evaluate((element, before) => element === before, fieldNode),
+  ).toBe(true);
+
+  const beforeNudge = (await dock.boundingBox())!;
+  await grip.press("Alt+ArrowRight");
+  await expect
+    .poll(async () => (await dock.boundingBox())!.x)
+    .toBeGreaterThan(beforeNudge.x + 12);
+  const gripBox = (await grip.boundingBox())!;
+  const beforeCancel = (await dock.boundingBox())!;
+  await page.mouse.move(
+    gripBox.x + gripBox.width / 2,
+    gripBox.y + gripBox.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(70, 60, { steps: 6 });
+  await grip.press("Escape");
+  await page.mouse.up();
+  expect((await dock.boundingBox())!.x).toBeCloseTo(beforeCancel.x, 0);
+  expect((await dock.boundingBox())!.y).toBeCloseTo(beforeCancel.y, 0);
+
+  const top = page.getByRole("menuitem", { name: "Dock at top", exact: true });
+  await grip.click();
+  await expect(top).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(top).toHaveCount(0);
+  await grip.press("Enter");
+  await expect(top).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(top).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(wrapper).toHaveAttribute("data-ve-dock", "top");
+  await expectBeside("bottom");
+  await page.screenshot({ path: "test-results/editor-dock-top.png" });
+  await expect(
+    page.getByRole("status", { name: "Draft saved", exact: true }),
+  ).toBeAttached();
+  await page.reload();
+  await expect(wrapper).toHaveAttribute("data-ve-dock", "top");
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await selectHeadingAfterReload();
+  await expectBeside("bottom");
+  if (browserName === "chromium") {
+    const touch = await context.newCDPSession(page);
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+    const start = (await grip.boundingBox())!;
+    const x = start.x + start.width / 2;
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y: start.y + start.height / 2 }],
+    });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: 680 }],
+    });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: 718 }],
+    });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect(wrapper).toHaveAttribute("data-ve-dock", "bottom");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expectBeside("top");
+    await touch.detach();
+  }
+  await page.screenshot({ path: "test-results/editor-dock-320.png" });
+  await dock
+    .getByRole("button", { name: "Minimize editor", exact: true })
+    .click();
+  await dock.getByRole("button", { name: "Edit page", exact: true }).click();
+  await expect(grip).toBeInViewport();
+  expect(errors).toEqual([]);
+
+  async function selectHeadingAfterReload() {
+    await dock
+      .getByRole("button", { name: "Select content", exact: true })
+      .click();
+    await page
+      .getByRole("heading", {
+        name: "Editing while moving the editor",
+        exact: true,
+      })
+      .click();
+    await page
+      .getByRole("button", { name: "Options for Heading", exact: true })
+      .click();
+  }
+});
+
 test("native field panels resize from the top and left, retain fields and match the admin input scale", async ({
   page,
   context,
