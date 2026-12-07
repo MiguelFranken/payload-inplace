@@ -5,6 +5,7 @@ import { signReview } from "../../src/server/review";
 
 function fixture(
   user: unknown = { id: "editor", collection: "users", _sid: "session" },
+  adminPublish?: "native" | "review",
 ) {
   const calls: string[] = [];
   const latest = {
@@ -33,7 +34,7 @@ function fixture(
       calls.push("lock");
     }),
   };
-  const guard = revisionGuard("pages", adapter);
+  const guard = revisionGuard("pages", adapter, undefined, adminPublish);
   const run = (operation: string, args: Record<string, unknown>) =>
     guard({ operation, args, req } as unknown as Parameters<typeof guard>[0]);
   return { req, latest, adapter, calls, run };
@@ -100,6 +101,40 @@ it("binds publication to the reviewed snapshot and exact saved revision", async 
       data: { ...candidate, title: "Unreviewed", _veReviewToken: token },
     }),
   ).rejects.toThrow("review");
+});
+it("supports explicit native creates and publishes with current revisions in native admin mode", async () => {
+  const f = fixture(undefined, "native");
+  const create = { data: { _status: "published", title: "New page" } };
+  await expect(f.run("create", create)).resolves.toBe(create);
+
+  const data = { ...f.latest, _status: "published", title: "Native edit" };
+  await expect(
+    f.run("update", { id: "p", data: { ...data } }),
+  ).resolves.toMatchObject({
+    data: { _veRevision: 5, title: "Native edit" },
+  });
+  await expect(
+    f.run("update", { id: "p", data: { ...data, _veRevision: 3 } }),
+  ).rejects.toThrow("changed");
+  await expect(
+    f.run("update", { id: "p", data: { ...data, _status: undefined } }),
+  ).rejects.toThrow("review");
+  await expect(
+    f.run("update", { id: "p", data: { ...data, _veActivation: "active" } }),
+  ).rejects.toThrow("review");
+  await expect(
+    f.run("update", { id: "p", data: { ...data, _veReviewToken: "invalid" } }),
+  ).rejects.toThrow("review");
+
+  const token = signReview(f.req, "pages", "p", 4, data);
+  await expect(
+    f.run("update", {
+      id: "p",
+      data: { ...data, _veActivation: "active", _veReviewToken: token },
+    }),
+  ).resolves.toMatchObject({
+    data: { _veRevision: 5 },
+  });
 });
 it("requires an explicit server-only system-write context and never rolls a restored revision backwards", async () => {
   const ordinary = fixture(null);

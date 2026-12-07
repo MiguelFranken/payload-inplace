@@ -1,11 +1,15 @@
-import { validateReview } from "./review";
+import { isNativePublish, validateReview } from "./review";
 import { APIError } from "payload";
 import type {
   CollectionBeforeOperationHook,
   CollectionBeforeChangeHook,
 } from "payload";
 import { operationalSnapshotMatches } from "./operational-write";
-import type { ConcurrencyAdapter, OperationalWritePolicy } from "../types";
+import type {
+  ConcurrencyAdapter,
+  OperationalWritePolicy,
+  VisualEditorOptions,
+} from "../types";
 
 export const REVISION = "_veRevision";
 
@@ -18,14 +22,18 @@ export function revisionGuard(
   collection: string,
   adapter: ConcurrencyAdapter,
   operationalPolicy?: OperationalWritePolicy,
+  adminPublish?: VisualEditorOptions["adminPublish"],
 ): CollectionBeforeOperationHook {
   return async ({ args, operation, req }) => {
     if (operation === "create" && req.user) {
       // Payload applies the draft option to data._status after beforeOperation.
-      const create = args as { draft?: boolean; data?: { _status?: string } };
+      const create = args as {
+        draft?: boolean;
+        data?: Record<string, unknown>;
+      };
       const status =
         create.data?._status ?? (create.draft === true ? "draft" : undefined);
-      if (status !== "draft")
+      if (status !== "draft" && !isNativePublish(adminPublish, create.data))
         throw new APIError(
           "Save a draft first, then review and publish the saved revision.",
           409,
@@ -91,13 +99,16 @@ export function revisionGuard(
       operation === "update" &&
       !(args as any).draft &&
       (args as any).data?._status !== "draft";
-    let operational = false;
-    if (
+    const data = (args as any).data;
+    const operational =
       !system &&
       publishes &&
       operationalPolicy &&
       (await operationalPolicy.authorize(req))
-    ) {
+        ? operationalPolicy
+        : undefined;
+    let operationalSnapshot = false;
+    if (operational) {
       const published = (await req.payload.findByID({
         collection: collection as any,
         id,
@@ -106,28 +117,16 @@ export function revisionGuard(
         req,
         overrideAccess: false,
       })) as Record<string, unknown>;
-      operational =
+      operationalSnapshot =
         published._status === "published" &&
-        operationalSnapshotMatches(
-          (args as any).data,
-          published,
-          operationalPolicy.paths,
-        );
+        operationalSnapshotMatches(data, published, operational.paths);
     }
     if (
       !system &&
-      !operational &&
-      operation === "update" &&
-      !(args as any).draft &&
-      (args as any).data?._status !== "draft" &&
-      !validateReview(
-        req,
-        (args as any).data._veReviewToken,
-        collection,
-        id,
-        revision,
-        (args as any).data,
-      )
+      publishes &&
+      !operationalSnapshot &&
+      (operational || !isNativePublish(adminPublish, data)) &&
+      !validateReview(req, data?._veReviewToken, collection, id, revision, data)
     )
       throw new APIError(
         "Save and review the complete current draft before publishing. The reviewed content or revision changed.",

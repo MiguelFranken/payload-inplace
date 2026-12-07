@@ -184,12 +184,13 @@ export function configureCollections(
                 },
               } as EditConfig,
             },
-            edit: {
-              ...collection.admin?.components?.edit,
-              PublishButton:
-                collection.admin?.components?.edit?.PublishButton ??
-                "payload-inplace/client#ReviewPublishButton",
-            },
+            ...(options.adminPublish !== "native" &&
+              !collection.admin?.components?.edit?.PublishButton && {
+                edit: {
+                  ...collection.admin?.components?.edit,
+                  PublishButton: "payload-inplace/client#ReviewPublishButton",
+                },
+              }),
           },
         }
       : {
@@ -212,6 +213,7 @@ export function configureCollections(
                 collection.slug,
                 options.concurrency,
                 options.operationalWrites?.[collection.slug],
+                options.adminPublish,
               ),
               ...(collection.hooks?.beforeOperation ?? []),
             ],
