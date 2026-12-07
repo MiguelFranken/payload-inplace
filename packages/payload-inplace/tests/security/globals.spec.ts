@@ -27,7 +27,7 @@ vi.mock("../../src/server/versions.js", () => ({
   prepareVersionRestore: (...args: unknown[]) => state.restore(...args),
 }));
 
-function fixture() {
+function fixture(adminPublish?: "native" | "review") {
   const original: GlobalConfig = {
     slug: "header",
     versions: { drafts: true },
@@ -46,6 +46,7 @@ function fixture() {
   });
   const options: VisualEditorOptions = {
     collections: {},
+    adminPublish,
     globals: { header: { roots: ["layout"] } },
     globalPolicies: { header: { layout: { first: "header" } } },
     previewOrigin: "https://site.test",
@@ -205,4 +206,20 @@ it("resolves valid restore intents as native draft data and does not treat an ex
   await expect(
     f.run({ _veActivation: "proof", _veRestoreVersion: "" }),
   ).rejects.toMatchObject({ status: 400 });
+});
+
+it("preserves Payload's global publish control and still requires review for visual submissions", async () => {
+  const f = fixture("native");
+  expect(f.global.admin?.components?.elements?.PublishButton).toBeUndefined();
+  expect(f.global.admin?.components?.views?.edit?.version?.Component).toBe(
+    "payload-inplace/rsc#GuardedVersionView",
+  );
+  const data = { ...state.latest, _status: "published" };
+  await expect(f.run({ ...data }, { draft: false })).resolves.toMatchObject({
+    data: { _veRevision: 5 },
+  });
+  state.read.mockClear();
+  await expect(
+    f.run({ ...data, _veActivation: "active" }, { draft: false }),
+  ).rejects.toThrow("review");
 });

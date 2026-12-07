@@ -1,8 +1,6 @@
+import type { VisualEditorOptions } from "../types";
 import type { EditorDocument } from "../types";
-import {
-  documentReference,
-  targetDocumentKey,
-} from "../state/document-target";
+import { documentReference, targetDocumentKey } from "../state/document-target";
 import { contentLocale } from "./content-locale";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { PayloadRequest } from "payload";
@@ -91,6 +89,19 @@ export function candidateMatches(
         ? matches(value, draft[key])
         : emptyContainer(value),
     );
+}
+
+/** Explicit native publication is available only when the host opts in. */
+export function isNativePublish(
+  mode: VisualEditorOptions["adminPublish"],
+  data: Record<string, unknown> | undefined,
+): boolean {
+  return (
+    mode === "native" &&
+    data?._status === "published" &&
+    data._veActivation === undefined &&
+    data._veReviewToken === undefined
+  );
 }
 
 function mac(value: string, secret: string) {
