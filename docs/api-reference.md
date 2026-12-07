@@ -63,32 +63,32 @@ Runtime entrypoints have different ownership: bindings are inert; server/RSC/nat
 
 | Export | Kind | Contract |
 | --- | --- | --- |
-| [`Activation`](../packages/payload-inplace/src/types.ts#L120) | type | Browser-visible activation never includes the signed cookie or underlying authentication session ID. |
+| [`Activation`](../packages/payload-inplace/src/types.ts#L125) | type | Browser-visible activation never includes the signed cookie or underlying authentication session ID. |
 | [`BlockIdentity`](../packages/core/src/types.ts#L2) | interface | Stable provenance for one block, independent of native field positions or frameworks. |
 | [`CollectionEditorDocument`](../packages/payload-inplace/src/types.ts#L5) | type | Exact document scope for authoring. Root paths are validated against configured block schemas. |
-| [`ConcurrencyAdapter`](../packages/payload-inplace/src/types.ts#L108) | interface | Lock the exact write transaction before Payload reads the latest draft. Unsupported adapters must throw. |
-| [`EditContext`](../packages/payload-inplace/src/types.ts#L91) | interface | See the linked declaration for the exact typed contract. |
-| [`EditorActionBlock`](../packages/payload-inplace/src/types.ts#L182) | interface | Current location of a block action target in the authorized saved draft. |
-| [`EditorActionExtension`](../packages/payload-inplace/src/types.ts#L159) | interface | Actions are explicit, origin-checked server operations. Delegate writes to existing domain APIs with current req and overrideAccess:false. The plugin authorizes the document and capability again; a client-supplied subject is untrusted host input, never authority. |
-| [`EditorBlockControls`](../packages/payload-inplace/src/types.ts#L208) | interface | See the linked declaration for the exact typed contract. |
-| [`EditorCapability`](../packages/payload-inplace/src/types.ts#L137) | type | See the linked declaration for the exact typed contract. |
-| [`EditorCapabilityContext`](../packages/payload-inplace/src/types.ts#L131) | interface | Server-only capability inputs always come from the authenticated, freshly authorized target. |
-| [`EditorCatalogueEntry`](../packages/payload-inplace/src/types.ts#L228) | interface | Describes an allowed block in the active editor; it cannot widen native block/field access. |
-| [`EditorControlExtension`](../packages/payload-inplace/src/types.ts#L189) | interface | Consumer controls render inside the contextual surface and can use native fields or invoke capability-checked actions. |
+| [`ConcurrencyAdapter`](../packages/payload-inplace/src/types.ts#L113) | interface | Lock the exact write transaction before Payload reads the latest draft. Unsupported adapters must throw. |
+| [`EditContext`](../packages/payload-inplace/src/types.ts#L96) | interface | See the linked declaration for the exact typed contract. |
+| [`EditorActionBlock`](../packages/payload-inplace/src/types.ts#L187) | interface | Current location of a block action target in the authorized saved draft. |
+| [`EditorActionExtension`](../packages/payload-inplace/src/types.ts#L164) | interface | Actions are explicit, origin-checked server operations. Delegate writes to existing domain APIs with current req and overrideAccess:false. The plugin authorizes the document and capability again; a client-supplied subject is untrusted host input, never authority. |
+| [`EditorBlockControls`](../packages/payload-inplace/src/types.ts#L213) | interface | See the linked declaration for the exact typed contract. |
+| [`EditorCapability`](../packages/payload-inplace/src/types.ts#L142) | type | See the linked declaration for the exact typed contract. |
+| [`EditorCapabilityContext`](../packages/payload-inplace/src/types.ts#L136) | interface | Server-only capability inputs always come from the authenticated, freshly authorized target. |
+| [`EditorCatalogueEntry`](../packages/payload-inplace/src/types.ts#L233) | interface | Describes an allowed block in the active editor; it cannot widen native block/field access. |
+| [`EditorControlExtension`](../packages/payload-inplace/src/types.ts#L194) | interface | Consumer controls render inside the contextual surface and can use native fields or invoke capability-checked actions. |
 | [`EditorDocument`](../packages/payload-inplace/src/types.ts#L14) | type | Explicit provenance is never authorization; globals require native drafts just like collections. |
-| [`EditorExtension`](../packages/payload-inplace/src/types.ts#L195) | type | See the linked declaration for the exact typed contract. |
-| [`EditorFieldPanel`](../packages/payload-inplace/src/types.ts#L201) | interface | Paths are native schema names relative to the document or the stable selected block, never DOM text selectors. |
-| [`EditorLabel`](../packages/payload-inplace/src/types.ts#L128) | type | See the linked declaration for the exact typed contract. |
-| [`EditorPageScope`](../packages/payload-inplace/src/types.ts#L86) | interface | Authenticated activation is short lived and bound to the current Payload session and exact target. |
-| [`EditorPanelExtension`](../packages/payload-inplace/src/types.ts#L150) | interface | Panels mount inside the editor's native Form. Consumer components must use NativeFieldSlot for field ownership. |
-| [`EditorPreviewResponse`](../packages/payload-inplace/src/types.ts#L223) | type | Every preview read reauthorizes the exact activated target. Denial must be returned without redirecting/unmounting the working Form. |
-| [`EditorPreviewSnapshot`](../packages/payload-inplace/src/types.ts#L216) | interface | Authorized server-rendered presentation only; native Form data/persistence is never replaced by this read result. |
+| [`EditorExtension`](../packages/payload-inplace/src/types.ts#L200) | type | See the linked declaration for the exact typed contract. |
+| [`EditorFieldPanel`](../packages/payload-inplace/src/types.ts#L206) | interface | Paths are native schema names relative to the document or the stable selected block, never DOM text selectors. |
+| [`EditorLabel`](../packages/payload-inplace/src/types.ts#L133) | type | See the linked declaration for the exact typed contract. |
+| [`EditorPageScope`](../packages/payload-inplace/src/types.ts#L91) | interface | Authenticated activation is short lived and bound to the current Payload session and exact target. |
+| [`EditorPanelExtension`](../packages/payload-inplace/src/types.ts#L155) | interface | Panels mount inside the editor's native Form. Consumer components must use NativeFieldSlot for field ownership. |
+| [`EditorPreviewResponse`](../packages/payload-inplace/src/types.ts#L228) | type | Every preview read reauthorizes the exact activated target. Denial must be returned without redirecting/unmounting the working Form. |
+| [`EditorPreviewSnapshot`](../packages/payload-inplace/src/types.ts#L221) | interface | Authorized server-rendered presentation only; native Form data/persistence is never replaced by this read result. |
 | [`EditorTarget`](../packages/payload-inplace/src/types.ts#L16) | type | See the linked declaration for the exact typed contract. |
-| [`EditorTool`](../packages/payload-inplace/src/types.ts#L126) | type | Built-in tools are independently configurable; draft persistence still uses the single native Form. |
+| [`EditorTool`](../packages/payload-inplace/src/types.ts#L131) | type | Built-in tools are independently configurable; draft persistence still uses the single native Form. |
 | [`GlobalEditorDocument`](../packages/payload-inplace/src/types.ts#L11) | type | See the linked declaration for the exact typed contract. |
-| [`OperationalWritePolicy`](../packages/payload-inplace/src/types.ts#L114) | interface | A bounded exception for operational state such as capacity, independent from draft editorial publication. |
-| [`SectionPatternAdapter`](../packages/payload-inplace/src/types.ts#L245) | interface | Server-only optional storage contract. Every callback must retain tenant/native ACLs (Local API overrideAccess:false). No collection or migration is installed by the plugin. |
-| [`SectionPatternSummary`](../packages/payload-inplace/src/types.ts#L238) | interface | Consumer-owned pattern identity, scoped by the adapter's native read access. Copies are independent; asset references remain shared. |
+| [`OperationalWritePolicy`](../packages/payload-inplace/src/types.ts#L119) | interface | A bounded exception for operational state such as capacity, independent from draft editorial publication. |
+| [`SectionPatternAdapter`](../packages/payload-inplace/src/types.ts#L250) | interface | Server-only optional storage contract. Every callback must retain tenant/native ACLs (Local API overrideAccess:false). No collection or migration is installed by the plugin. |
+| [`SectionPatternSummary`](../packages/payload-inplace/src/types.ts#L243) | interface | Consumer-owned pattern identity, scoped by the adapter's native read access. Copies are independent; asset references remain shared. |
 | [`VisualEditorOptions`](../packages/payload-inplace/src/types.ts#L22) | interface | Host permission is additional to native collection/document/field access. Never serialize this callback. |
 
 ## `payload-inplace/postgres`

@@ -77,6 +77,8 @@ Public routes must not import `/frontend`, `/client`, `/preview` or editor CSS. 
 
 A shared preview secret, Draft Mode, a query parameter and the presence of a cookie are not authorization. Activation is an origin-checked POST with a current session, native document capability and host capability. Context is short lived and document scoped. The protected route must use private/no-store HTML/RSC responses. Cross-origin frontends and editing embedded custom Lexical nodes remain unsupported. Explicitly configured draft globals, finite page document scopes and content localization are supported; see [document scopes](implementation/document-scopes.md), [localization](implementation/localization.md) and [inline rich-text ownership](adr/0008-inline-rich-text.md).
 
+Set `adminPublish: "native"` to use Payload's publish button for guarded documents in the standard CMS. This also allows explicit `_status: "published"` writes from native API clients with the same Payload access, validation and revision requirements. The storefront editor still uses **Review changes** and submits a signed review. The default `"review"` also requires review in the standard CMS.
+
 The standard CMS remains the fallback. All edits use the single native Form and persistence path. Native configured autosave, manual draft save and reviewed publication share that Form. Optimistic feedback never means a write has already succeeded; errors retain the working copy and offer explicit recovery. Drafts are shared Payload drafts, not private per-editor branches. Asset uploads remain separate writes.
 
 ### Compare sections on the page

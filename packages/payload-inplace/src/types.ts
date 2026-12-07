@@ -59,6 +59,11 @@ export interface VisualEditorOptions {
     Record<string, import("./state/policy").StructuralPolicy>
   >;
   concurrency?: ConcurrencyAdapter;
+  /** Use Payload's publish control for guarded native CMS forms. Explicit native API publishes use
+   * the same policy and still require Payload access, validation and the current revision.
+   * Visual editor submissions continue to require a signed review. Defaults to "review".
+   */
+  adminPublish?: "native" | "review";
   /** Optional catalogue presentation. Examples are transient render-only data, never default persisted content. */
   catalogue?: Record<string, EditorCatalogueEntry>;
   /** Optional independent section copies through consumer-owned, access-controlled storage. */

@@ -11,7 +11,7 @@ import { resolveRoot } from "../schema/resolve";
 import { structureError } from "../state/policy";
 import { readEditContext } from "./context";
 import { readNativeDocument } from "./document";
-import { validateDocumentReview } from "./review";
+import { isNativePublish, validateDocumentReview } from "./review";
 import { prepareVersionRestore } from "./versions";
 
 const revisionState = "payloadInplaceGlobalRevision";
@@ -158,6 +158,7 @@ export function configureGlobals(
         !system &&
         !args.draft &&
         args.data?._status !== "draft" &&
+        !isNativePublish(options.adminPublish, args.data) &&
         !validateDocumentReview(
           req,
           args.data?._veReviewToken,
@@ -234,12 +235,14 @@ export function configureGlobals(
           ...global.admin?.components,
           ...(options.concurrency
             ? {
-                elements: {
-                  ...global.admin?.components?.elements,
-                  PublishButton:
-                    global.admin?.components?.elements?.PublishButton ??
-                    "payload-inplace/client#ReviewPublishButton",
-                },
+                ...(options.adminPublish !== "native" &&
+                  !global.admin?.components?.elements?.PublishButton && {
+                    elements: {
+                      ...global.admin?.components?.elements,
+                      PublishButton:
+                        "payload-inplace/client#ReviewPublishButton",
+                    },
+                  }),
                 views: {
                   ...global.admin?.components?.views,
                   edit: {
