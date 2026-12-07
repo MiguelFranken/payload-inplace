@@ -67,7 +67,7 @@ export function SaveFeedback({
       aria-atomic="true"
       data-ve-save-feedback=""
       data-phase={phase}
-      className="pve:pointer-events-none pve:absolute pve:right-full pve:top-1/2 pve:z-0 pve:mr-2 pve:-translate-y-1/2"
+      className="pve:pointer-events-none pve:absolute pve:right-full pve:top-1/2 pve:z-0 pve:mr-2 pve:-translate-y-1/2 pve:group-data-[save-side=right]/dock:right-auto pve:group-data-[save-side=right]/dock:left-full pve:group-data-[save-side=right]/dock:mr-0 pve:group-data-[save-side=right]/dock:ml-2 pve:group-data-[save-side=top]/dock:top-auto pve:group-data-[save-side=top]/dock:bottom-full pve:group-data-[save-side=bottom]/dock:top-full pve:group-data-[save-side=top]/dock:right-0 pve:group-data-[save-side=bottom]/dock:right-0 pve:group-data-[save-side=top]/dock:translate-y-0 pve:group-data-[save-side=bottom]/dock:translate-y-0 pve:group-data-[save-side=top]/dock:mb-2 pve:group-data-[save-side=bottom]/dock:mt-2"
     >
       <span role="status" aria-label={label} className="pve:sr-only">
         {label}

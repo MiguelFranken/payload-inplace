@@ -13,11 +13,11 @@
       ]
     },
     "active": {
-      "decoded": 321589,
-      "gzip": 82994,
-      "brotli": 65747,
-      "modules": 81,
-      "sha256": "84eb5cfd2dce5db58ff982bedc1184cf91c9eeaa3d14a42d603746abfcc1dc7a",
+      "decoded": 400853,
+      "gzip": 103092,
+      "brotli": 81008,
+      "modules": 99,
+      "sha256": "e7571ce21b61966aff7fe6804943a84ad45ce4e453b63775642112e06711a349",
       "excludedImports": [
         "@base-ui/react/button",
         "@base-ui/react/menu",
@@ -164,8 +164,8 @@
       "gzip": 1343
     },
     "active": {
-      "decoded": 386931,
-      "gzip": 100105
+      "decoded": 403336,
+      "gzip": 104478
     },
     "catalogue": {
       "decoded": 14242,
