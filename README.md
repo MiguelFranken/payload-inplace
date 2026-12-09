@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/payload-inplace"><img src="https://img.shields.io/npm/v/payload-inplace/latest?color=3847f4&label=npm" alt="Latest npm version"></a>
   <a href="https://github.com/MiguelFranken/payload-inplace/actions/workflows/validate.yml"><img src="https://github.com/MiguelFranken/payload-inplace/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main validation status"></a>
-  <a href="https://github.com/MiguelFranken/payload-inplace/blob/main/docs/compatibility.md"><img src="https://img.shields.io/badge/Payload-3.91-3847f4" alt="Payload 3.91 compatibility"></a>
+  <a href="https://github.com/MiguelFranken/payload-inplace/blob/main/docs/compatibility.md"><img src="https://img.shields.io/badge/Payload-3.95-3847f4" alt="Payload 3.95 compatibility"></a>
   <a href="https://github.com/MiguelFranken/payload-inplace/blob/main/LICENSE"><img src="https://img.shields.io/github/license/MiguelFranken/payload-inplace?color=3847f4" alt="MIT license"></a>
 </p>
 
@@ -75,10 +75,10 @@ The demo includes native `shops` and `products` schemas, a named-tab blocks root
 
 ## Quick start
 
-Target: **Payload 3.94.x + Next.js 16.4.6 App Router / Turbopack, React 19.3.x, Node 24+**. This is an integration into your existing website, not an automatic page builder. You do not need Tailwind in your host to consume the package.
+Target: **Payload 3.95.x + Next.js 16.5.x App Router / Turbopack, React 19.3.x, Node 24+**. This is an integration into your existing website, not an automatic page builder. You do not need Tailwind in your host to consume the package.
 
 ```sh
-pnpm add payload-inplace @payloadcms/richtext-lexical@3.94.2
+pnpm add payload-inplace @payloadcms/richtext-lexical@3.95.0
 ```
 
 Configure an existing draft-enabled blocks root:
@@ -140,8 +140,8 @@ Developer references: [Host runtime contract](https://github.com/MiguelFranken/p
 
 | Runtime                                        | Tested contract                                                           |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
-| Payload / UI / Payload Next / database adapter | **3.94.0**, aligned exact versions                                        |
-| Next.js                                        | **16.4.6**, App Router, Turbopack                                         |
+| Payload / UI / Payload Next / database adapter | **3.95.x** (3.94.x accepted), aligned                                     |
+| Next.js                                        | **16.5.x** (16.4.6 accepted), App Router, Turbopack                       |
 | React / React DOM                              | **19.3.x**                                                                |
 | Node.js                                        | **24+**, release CI on Node 24                                            |
 | Database                                       | Postgres for transactional concurrency; Mongo single-writer demo fallback |
