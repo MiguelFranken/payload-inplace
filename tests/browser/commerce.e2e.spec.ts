@@ -597,6 +597,10 @@ test("storefront fragments reach the first matching section or the empty state b
     await page
       .getByRole("button", { name: "Publish reviewed draft", exact: true })
       .click();
+    // The editor already sits on the public URL; wait until publishing has closed it.
+    await expect(
+      page.getByRole("button", { name: "Edit page", exact: true }),
+    ).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/shops/${doc.slug}$`));
 
     const visitor = await browser.newPage({
