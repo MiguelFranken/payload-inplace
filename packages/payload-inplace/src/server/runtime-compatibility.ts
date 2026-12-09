@@ -1,13 +1,13 @@
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const previousPayload = "3.91.0";
-/** Payload 3.94 patch releases keep the private handler and schema-cache contract used here. */
-const currentPayloadLine = /^3\.94\.\d+$/;
-const supportedNext = "16.4.6";
+/** Payload 3.94 and 3.95 patch releases keep the private handler and schema-cache contract used here. */
+const supportedPayloadLine = /^3\.9[45]\.\d+$/;
+/** Next 16.4.6 and the 16.5 patch line keep the server-function handler contract the bridge aliases. */
+const supportedNextLine = /^(?:16\.4\.6|16\.5\.\d+)$/;
 
 /** Private native handlers and schema caches have a narrower contract than semver.
- * Payload, UI and Payload Next must be one exact aligned version: 3.91.0 or a 3.94.x patch.
+ * Payload, UI and Payload Next must be one exact aligned version from the 3.94.x or 3.95.x line.
  * Reject a mismatched host during Next configuration, before an opaque field/render failure.
  */
 export function assertNativeVersions(
@@ -16,14 +16,17 @@ export function assertNativeVersions(
   >,
 ): void {
   const payload = versions.payload;
-  if (payload !== previousPayload && !currentPayloadLine.test(payload))
+  if (!supportedPayloadLine.test(payload))
     throw Error(
-      `payload-inplace: unsupported payload@${payload}; expected ${previousPayload} or 3.94.x. Keep the supported Payload/Next packages aligned before enabling the native editor bridge.`,
+      `payload-inplace: unsupported payload@${payload}; expected 3.94.x or 3.95.x. Keep the supported Payload/Next packages aligned before enabling the native editor bridge.`,
+    );
+  if (!supportedNextLine.test(versions.next))
+    throw Error(
+      `payload-inplace: unsupported next@${versions.next}; expected 16.4.6 or 16.5.x. Keep the supported Payload/Next packages aligned before enabling the native editor bridge.`,
     );
   const expected = {
     "@payloadcms/ui": payload,
     "@payloadcms/next": payload,
-    next: supportedNext,
   } as const;
   for (const [name, pin] of Object.entries(expected)) {
     const actual = versions[name as keyof typeof expected];

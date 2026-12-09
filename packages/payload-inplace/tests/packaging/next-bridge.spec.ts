@@ -68,13 +68,13 @@ it("rejects unsupported native package combinations before field rendering", asy
     "../../src/server/runtime-compatibility"
   );
   const supported = {
-    payload: "3.94.2",
-    "@payloadcms/ui": "3.94.2",
-    "@payloadcms/next": "3.94.2",
-    next: "16.4.6",
+    payload: "3.95.0",
+    "@payloadcms/ui": "3.95.0",
+    "@payloadcms/next": "3.95.0",
+    next: "16.5.1",
   };
   expect(() => assertNativeVersions(supported)).not.toThrow();
-  for (const patch of ["3.94.0", "3.94.1"])
+  for (const patch of ["3.94.0", "3.94.2", "3.95.1"])
     expect(() =>
       assertNativeVersions({
         ...supported,
@@ -83,27 +83,24 @@ it("rejects unsupported native package combinations before field rendering", asy
         "@payloadcms/next": patch,
       }),
     ).not.toThrow();
+  for (const next of ["16.4.6", "16.5.0", "16.5.2"])
+    expect(() => assertNativeVersions({ ...supported, next })).not.toThrow();
   expect(() =>
-    assertNativeVersions({ ...supported, "@payloadcms/ui": "3.94.0" }),
-  ).toThrow("unsupported @payloadcms/ui@3.94.0; expected 3.94.2");
-  expect(() =>
-    assertNativeVersions({
-      ...supported,
-      payload: "3.95.0",
-      "@payloadcms/ui": "3.95.0",
-      "@payloadcms/next": "3.95.0",
-    }),
-  ).toThrow("unsupported payload@3.95.0");
-  const previous = {
-    ...supported,
-    payload: "3.91.0",
-    "@payloadcms/ui": "3.91.0",
-    "@payloadcms/next": "3.91.0",
-  };
-  expect(() => assertNativeVersions(previous)).not.toThrow();
-  expect(() =>
-    assertNativeVersions({ ...previous, "@payloadcms/ui": "3.94.0" }),
-  ).toThrow("unsupported @payloadcms/ui");
+    assertNativeVersions({ ...supported, "@payloadcms/ui": "3.94.2" }),
+  ).toThrow("unsupported @payloadcms/ui@3.94.2; expected 3.95.0");
+  for (const payload of ["3.91.0", "3.96.0"])
+    expect(() =>
+      assertNativeVersions({
+        ...supported,
+        payload,
+        "@payloadcms/ui": payload,
+        "@payloadcms/next": payload,
+      }),
+    ).toThrow(`unsupported payload@${payload}`);
+  for (const next of ["16.4.5", "16.6.0"])
+    expect(() => assertNativeVersions({ ...supported, next })).toThrow(
+      `unsupported next@${next}`,
+    );
   for (const name of Object.keys(supported)) {
     expect(() =>
       assertNativeVersions({ ...supported, [name]: "4.0.0" }),
